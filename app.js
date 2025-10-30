@@ -1,63 +1,75 @@
 const express = require("express");
+const fs = require("fs");
 const app = express();
 const PORT = 8081;
-const fs = require("fs");
-const caminhoDocJson = "./livros.json";
+const pathFile = "./livros.json";
 
 app.use(express.json());
 
-if (!fs.existsSync(caminhoDocJson)) {
-fs.writeFileSync(caminhoDocJson, `[]`);
-}
 
-app.post("/livros", (req, res) => { 
+
+app.post("/livros", (req, res) => {
     try {
-        const { tituloLivro, autor, anoPublicacao, estoque } = req.body;
-        if (estoque=== undefined || tituloLivro === undefined || autor === undefined || anoPublicacao === undefined){
-            return res.status(400).json({mensagem: "Informe todos os dados do livro!"});
-        }
-        const livro = {
-            "tituloLivro": tituloLivro,
-            "autor": autor,
-            "anoPublicacao": anoPublicacao,
-            "estoque": estoque
-        };
 
-        const data = fs.readFileSync(caminhoDocJson, "utf-8");
+        const { titulo, autor, anoPublicado, qtdExemplares } = req.body;
+
+        if (titulo == "" || titulo == undefined || autor == "" || autor == undefined || anoPublicado == "" || anoPublicado == undefined || isNaN(anoPublicado) || qtdExemplares == "" || qtdExemplares == undefined || isNaN(qtdExemplares)) {
+            res.status(400).json({ error: "Dados incorretos" })
+        }
+
+        const livro = {
+            titulo: titulo,
+            autor: autor,
+            anoPublicado: anoPublicado,
+            qtdExemplares: qtdExemplares
+        }
+
+        const data = fs.readFileSync(pathFile, "utf-8"); 
+
         const livros = JSON.parse(data); 
 
-       
-        livros.push(livro);
+        livros.push(livro); 
 
-        fs.writeFileSync(caminhoDocJson, JSON.stringify(livros, null, 4));
+        fs.writeFileSync(pathFile, JSON.stringify(livros, null, 4));
 
         res.status(201).json({
-        
-            mensagem: "Livro cadastrado com sucesso",
+            message: "Produto cadastrado com sucesso",
             livro: livro
-        });
+        })
+
+
     } catch (error) {
-        console.log("Erro ao cadastrar livro", error);
-        res.status(500).json({ erro: "Erro interno servidor ao cadastrar livro" });
+
+        console.error(`Error  de servidor: ${error}`)
+        res.status(500).json({ error: `Erro no servidor para cadastrar o livro` })
+
     }
-
-}); 
-
+})
 
 
 
-    app.get("/livros", (req, res)=>{
-        try {
-            const data = fs.readFileSync(caminhoDocJson, "utf-8");
-            const livros = JSON.parse(data);
 
-            res.status(200).json(livros);
-        } catch(error){
-            console.log("Erro ao listar livros.", error);
-            res.status(500).json({ erro: "Erro ao buscar livros"});
+app.get("/livros", (req, res)=>{
+    try {
+
+        const { tituloLivro } = req.query;
+
+        const data = fs.readFileSync(pathFile, "utf-8");
+        let livros = JSON.parse(data)
+
+        if (tituloLivro){
+            livros = livros.filter(livro => livro.titulo.toLowerCase()
+            .includes(tituloLivro.toLowerCase()));
         }
-    });
-   
+
+        res.status(200).json(livros)
+
+    } catch (error) {
+        console.error(`Erro ao ler o arquivo JSON: ${PORT}`)
+        res.status(500).json({error: `Erro ao consultar o livro`})
+    }
+})
+
 app.listen(PORT, () => {
-    console.log(`Servidor rodando em: http://localhost:${PORT}`); 
-});
+    console.log(`O servidor está rodando em http://localhost:${PORT}`)
+})
